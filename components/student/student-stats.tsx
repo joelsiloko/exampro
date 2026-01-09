@@ -1,34 +1,58 @@
 "use client"
 
+import { useEffect, useState } from "react"
+
 interface StudentStatsProps {
   userId: string
 }
 
+interface Stats {
+  totalExams: number
+  averageScore: number
+  accuracyRate: number
+  recentAttempts: Array<{
+    _id: string
+    scorePercentage: number
+    createdAt: string
+  }>
+}
+
 export default function StudentStats({ userId }: StudentStatsProps) {
-  const stats = [
-    { label: "Exams Taken", value: "12", change: "+2 this week" },
-    { label: "Average Score", value: "76%", change: "+3% from last week" },
-    { label: "Accuracy Rate", value: "78%", change: "Steady" },
-    { label: "Study Streak", value: "5 days", change: "Keep it up!" },
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await fetch("/api/student/stats")
+        const data = await res.json()
+        setStats(data)
+      } catch (error) {
+        console.error("[v0] Fetch stats error:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchStats()
+  }, [])
+
+  const defaultStats = [
+    { label: "Exams Taken", value: stats?.totalExams || "0" },
+    { label: "Average Score", value: `${stats?.averageScore || 0}%` },
+    { label: "Accuracy Rate", value: `${stats?.accuracyRate || 0}%` },
+    { label: "Study Streak", value: stats?.recentAttempts.length ? "Active" : "Start now!" },
   ]
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {stats.map((stat) => (
+      {defaultStats.map((stat) => (
         <div
           key={stat.label}
-          className="p-6 rounded-xl border"
-          style={{ backgroundColor: "#0f1229", borderColor: "#1a1f3a" }}
+          className="p-6 rounded-lg border border-border bg-card hover:border-primary/50 transition"
         >
-          <p style={{ color: "#7a8dc8" }} className="text-sm font-semibold mb-2">
-            {stat.label}
-          </p>
-          <p className="text-3xl font-bold mb-1" style={{ color: "#ffffff" }}>
-            {stat.value}
-          </p>
-          <p style={{ color: "#14c7a3" }} className="text-xs font-medium">
-            {stat.change}
-          </p>
+          <p className="text-sm font-semibold text-muted-foreground mb-2">{stat.label}</p>
+          <p className="text-3xl font-bold text-foreground">{stat.value}</p>
         </div>
       ))}
     </div>

@@ -1,14 +1,43 @@
 "use client"
 
 import type React from "react"
+import { useState, useRef } from "react"
 
-import { useState } from "react"
+interface UploadState {
+  status: "idle" | "uploading" | "success" | "error"
+  message: string
+  progress: number
+}
 
 export default function FileUploadSection() {
   const [dragActive, setDragActive] = useState(false)
-  const [examType, setExamType] = useState("")
-  const [year, setYear] = useState("")
+  const [examTypeCode, setExamTypeCode] = useState("")
+  const [year, setYear] = useState(new Date().getFullYear().toString())
   const [subject, setSubject] = useState("")
+  const [file, setFile] = useState<File | null>(null)
+  const [state, setState] = useState<UploadState>({
+    status: "idle",
+    message: "",
+    progress: 0,
+  })
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const examTypes = [
+    { code: "JAMB", name: "JAMB" },
+    { code: "WAEC", name: "WAEC" },
+    { code: "NECO", name: "NECO" },
+  ]
+
+  const subjects = [
+    { name: "English Language", code: "ENG" },
+    { name: "Mathematics", code: "MAT" },
+    { name: "Physics", code: "PHY" },
+    { name: "Chemistry", code: "CHE" },
+    { name: "Biology", code: "BIO" },
+    { name: "Further Mathematics", code: "FM" },
+    { name: "Economics", code: "ECO" },
+    { name: "Government", code: "GOV" },
+  ]
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault()
@@ -26,159 +55,189 @@ export default function FileUploadSection() {
     setDragActive(false)
 
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      console.log("[v0] File dropped:", e.dataTransfer.files[0])
+      setFile(e.dataTransfer.files[0])
+    }
+  }
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFile(e.target.files[0])
+    }
+  }
+
+  const handleUpload = async () => {
+    if (!file || !examTypeCode || !year || !subject) {
+      setState({
+        status: "error",
+        message: "Please fill all fields and select a file",
+        progress: 0,
+      })
+      return
+    }
+
+    setState({ status: "uploading", message: "Processing file...", progress: 30 })
+
+    try {
+      const formData = new FormData()
+      formData.append("file", file)
+      formData.append("examTypeCode", examTypeCode)
+      formData.append("subjectName", subject)
+      formData.append("year", year)
+
+      const response = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || "Upload failed")
+      }
+
+      const data = await response.json()
+
+      setState({
+        status: "success",
+        message: `Successfully uploaded ${data.totalQuestions} questions`,
+        progress: 100,
+      })
+
+      setFile(null)
+      setExamTypeCode("")
+      setYear(new Date().getFullYear().toString())
+      setSubject("")
+
+      setTimeout(() => {
+        setState({ status: "idle", message: "", progress: 0 })
+      }, 3000)
+    } catch (error) {
+      setState({
+        status: "error",
+        message: error instanceof Error ? error.message : "Upload failed",
+        progress: 0,
+      })
     }
   }
 
   return (
-    <div className="grid grid-cols-3 gap-8">
-      {/* Form Section */}
-      <div className="col-span-2">
-        <div className="p-8 rounded-xl" style={{ backgroundColor: "#0f1229", border: "1px solid #1a1f3a" }}>
-          <h2 className="text-2xl font-bold mb-6" style={{ color: "#ffffff" }}>
-            Upload Exam Paper
-          </h2>
+    <div className="space-y-8">
+      <div className="grid grid-cols-3 gap-8">
+        {/* Form Section */}
+        <div className="col-span-2">
+          <div className="p-8 rounded-lg bg-card border border-border">
+            <h2 className="text-2xl font-bold mb-6 text-foreground">Upload Exam Paper</h2>
 
-          {/* Form Fields */}
-          <div className="space-y-6">
-            <div>
-              <label className="block text-sm font-semibold mb-2" style={{ color: "#7a8dc8" }}>
-                Exam Type
-              </label>
-              <select
-                value={examType}
-                onChange={(e) => setExamType(e.target.value)}
-                className="w-full px-4 py-3 rounded-lg border transition-colors"
-                style={{
-                  backgroundColor: "#1a1f3a",
-                  borderColor: "#2a3050",
-                  color: "#ffffff",
-                }}
-              >
-                <option value="">Select exam type</option>
-                <option value="jamb">JAMB</option>
-                <option value="waec">WAEC</option>
-                <option value="neco">NECO</option>
-              </select>
-            </div>
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-semibold mb-2 text-foreground">Exam Type</label>
+                <select
+                  value={examTypeCode}
+                  onChange={(e) => setExamTypeCode(e.target.value)}
+                  className="w-full px-4 py-2 rounded-lg border border-border bg-background text-foreground"
+                >
+                  <option value="">Select exam type</option>
+                  {examTypes.map((et) => (
+                    <option key={et.code} value={et.code}>
+                      {et.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div>
-              <label className="block text-sm font-semibold mb-2" style={{ color: "#7a8dc8" }}>
-                Subject
-              </label>
-              <select
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-4 py-3 rounded-lg border transition-colors"
-                style={{
-                  backgroundColor: "#1a1f3a",
-                  borderColor: "#2a3050",
-                  color: "#ffffff",
-                }}
-              >
-                <option value="">Select subject</option>
-                <option value="english">English</option>
-                <option value="mathematics">Mathematics</option>
-                <option value="physics">Physics</option>
-                <option value="chemistry">Chemistry</option>
-                <option value="biology">Biology</option>
-              </select>
-            </div>
+              <div>
+                <label className="block text-sm font-semibold mb-2 text-foreground">Subject</label>
+                <select
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="w-full px-4 py-2 rounded-lg border border-border bg-background text-foreground"
+                >
+                  <option value="">Select subject</option>
+                  {subjects.map((s) => (
+                    <option key={s.code} value={s.name}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div>
-              <label className="block text-sm font-semibold mb-2" style={{ color: "#7a8dc8" }}>
-                Year
-              </label>
-              <input
-                type="number"
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                placeholder="e.g., 2024"
-                className="w-full px-4 py-3 rounded-lg border transition-colors"
-                style={{
-                  backgroundColor: "#1a1f3a",
-                  borderColor: "#2a3050",
-                  color: "#ffffff",
-                }}
-              />
-            </div>
-
-            <button
-              className="w-full py-3 rounded-lg font-semibold transition-all mt-8"
-              style={{
-                backgroundColor: "#14c7a3",
-                color: "#0a0e27",
-              }}
-            >
-              Continue
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Instructions */}
-      <div className="p-6 rounded-xl" style={{ backgroundColor: "#0f1229", border: "1px solid #1a1f3a" }}>
-        <h3 className="text-lg font-bold mb-4" style={{ color: "#ffffff" }}>
-          File Format
-        </h3>
-        <div className="space-y-3" style={{ color: "#7a8dc8", fontSize: "0.9rem" }}>
-          <p>
-            <span className="font-semibold" style={{ color: "#14c7a3" }}>
-              Supported:
-            </span>{" "}
-            PDF, Word (.docx)
-          </p>
-          <p>
-            <span className="font-semibold" style={{ color: "#14c7a3" }}>
-              File Size:
-            </span>{" "}
-            Max 50MB
-          </p>
-          <p>
-            <span className="font-semibold" style={{ color: "#14c7a3" }}>
-              Format:
-            </span>{" "}
-            Questions with A-D or A-E options
-          </p>
-        </div>
-      </div>
-
-      {/* Drag & Drop Area */}
-      <div className="col-span-3">
-        <div
-          onDragEnter={handleDrag}
-          onDragLeave={handleDrag}
-          onDragOver={handleDrag}
-          onDrop={handleDrop}
-          className="relative p-12 rounded-xl border-2 border-dashed transition-all cursor-pointer"
-          style={{
-            borderColor: dragActive ? "#14c7a3" : "#2a3050",
-            backgroundColor: dragActive ? "rgba(20, 199, 163, 0.05)" : "#0f1229",
-          }}
-        >
-          <div className="text-center">
-            <div className="mb-4">
-              <svg
-                className="mx-auto h-12 w-12"
-                style={{ color: "#14c7a3" }}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+              <div>
+                <label className="block text-sm font-semibold mb-2 text-foreground">Year</label>
+                <input
+                  type="number"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  min="1990"
+                  max={new Date().getFullYear()}
+                  className="w-full px-4 py-2 rounded-lg border border-border bg-background text-foreground"
                 />
-              </svg>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-2 text-foreground">
+                  {file ? `Selected: ${file.name}` : "Select File"}
+                </label>
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full px-4 py-2 rounded-lg border-2 border-dashed border-primary text-primary hover:bg-primary/5 transition"
+                >
+                  Choose File
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  onChange={handleFileSelect}
+                  accept=".pdf,.docx"
+                  className="hidden"
+                />
+              </div>
+
+              {state.message && (
+                <div
+                  className={`p-4 rounded-lg ${
+                    state.status === "success"
+                      ? "bg-green-50 text-green-900 border border-green-200"
+                      : state.status === "error"
+                        ? "bg-red-50 text-red-900 border border-red-200"
+                        : "bg-blue-50 text-blue-900 border border-blue-200"
+                  }`}
+                >
+                  {state.message}
+                  {state.progress > 0 && (
+                    <div className="mt-2 bg-gray-200 rounded-full h-2">
+                      <div className="bg-primary h-2 rounded-full" style={{ width: `${state.progress}%` }}></div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button
+                onClick={handleUpload}
+                disabled={state.status === "uploading"}
+                className="w-full py-3 rounded-lg font-semibold bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              >
+                {state.status === "uploading" ? "Processing..." : "Upload & Parse"}
+              </button>
             </div>
-            <h3 className="font-semibold text-lg mb-1" style={{ color: "#ffffff" }}>
-              Drag your exam paper here
-            </h3>
-            <p style={{ color: "#7a8dc8" }}>or click to select from your computer</p>
           </div>
-          <input type="file" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+        </div>
+
+        {/* Instructions */}
+        <div className="p-6 rounded-lg bg-card border border-border">
+          <h3 className="text-lg font-bold mb-4 text-foreground">File Format</h3>
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              <span className="font-semibold text-primary">Supported:</span> PDF, Word (.docx)
+            </p>
+            <p>
+              <span className="font-semibold text-primary">File Size:</span> Max 50MB
+            </p>
+            <p>
+              <span className="font-semibold text-primary">Format:</span> Questions with A-D or A-E options
+            </p>
+            <p>
+              <span className="font-semibold text-primary">AI Parse:</span> Powered by Google Gemini
+            </p>
+          </div>
         </div>
       </div>
     </div>

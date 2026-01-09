@@ -3,11 +3,18 @@ import mongoose, { Schema, type Document } from "mongoose"
 export interface IExamAttempt extends Document {
   userId: mongoose.Types.ObjectId
   examPaperId: mongoose.Types.ObjectId
-  answers: Map<number, string>
-  score: number
+  answers: {
+    questionNumber: number
+    userAnswer: string | null
+    correctAnswer: string
+    isCorrect: boolean
+  }[]
+  scorePercentage: number
+  correctCount: number
   totalQuestions: number
-  timeTaken: number
-  completed: boolean
+  duration: number
+  mode: "timed" | "practice"
+  createdAt: Date
 }
 
 const ExamAttemptSchema = new Schema<IExamAttempt>(
@@ -22,26 +29,34 @@ const ExamAttemptSchema = new Schema<IExamAttempt>(
       ref: "ExamPaper",
       required: true,
     },
-    answers: {
-      type: Map,
-      of: String,
-      default: new Map(),
-    },
-    score: {
+    answers: [
+      {
+        questionNumber: Number,
+        userAnswer: String,
+        correctAnswer: String,
+        isCorrect: Boolean,
+      },
+    ],
+    scorePercentage: {
       type: Number,
-      default: 0,
+      required: true,
+    },
+    correctCount: {
+      type: Number,
+      required: true,
     },
     totalQuestions: {
       type: Number,
       required: true,
     },
-    timeTaken: {
+    duration: {
       type: Number,
       default: 0,
     },
-    completed: {
-      type: Boolean,
-      default: false,
+    mode: {
+      type: String,
+      enum: ["timed", "practice"],
+      default: "practice",
     },
   },
   { timestamps: true },

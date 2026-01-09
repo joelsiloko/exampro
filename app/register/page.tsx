@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -49,17 +48,12 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#0a0e27" }}>
+    <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <div className="p-8 rounded-xl" style={{ backgroundColor: "#0f1229", border: "1px solid #1a1f3a" }}>
-          {/* Header */}
+        <div className="p-8 rounded-lg bg-card border border-border">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold" style={{ color: "#ffffff" }}>
-              Create Account
-            </h1>
-            <p className="mt-2" style={{ color: "#7a8dc8" }}>
-              Join ExamPro today
-            </p>
+            <h1 className="text-3xl font-bold text-foreground">Create Account</h1>
+            <p className="mt-2 text-muted-foreground">Join ExamPro today</p>
           </div>
 
           {/* Role Selection */}
@@ -67,22 +61,22 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => setRole("student")}
-              className="flex-1 py-2 px-4 rounded-lg font-semibold transition-all"
-              style={{
-                backgroundColor: role === "student" ? "#14c7a3" : "#1a1f3a",
-                color: role === "student" ? "#0a0e27" : "#7a8dc8",
-              }}
+              className={`flex-1 py-2 px-4 rounded-lg font-semibold transition-all ${
+                role === "student"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-foreground hover:border-primary border"
+              }`}
             >
               Student
             </button>
             <button
               type="button"
               onClick={() => setRole("admin")}
-              className="flex-1 py-2 px-4 rounded-lg font-semibold transition-all"
-              style={{
-                backgroundColor: role === "admin" ? "#14c7a3" : "#1a1f3a",
-                color: role === "admin" ? "#0a0e27" : "#7a8dc8",
-              }}
+              className={`flex-1 py-2 px-4 rounded-lg font-semibold transition-all ${
+                role === "admin"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-foreground hover:border-primary border"
+              }`}
             >
               Admin
             </button>
@@ -90,65 +84,40 @@ export default function RegisterPage() {
 
           {/* Form */}
           <form onSubmit={handleRegister} className="space-y-4">
-            {error && (
-              <div className="p-4 rounded-lg" style={{ backgroundColor: "#3d1f1f", color: "#ff6b6b" }}>
-                {error}
-              </div>
-            )}
+            {error && <div className="p-4 rounded-lg bg-red-50 text-red-900 text-sm">{error}</div>}
 
             <div>
-              <label className="block text-sm font-semibold mb-2" style={{ color: "#7a8dc8" }}>
-                Email
-              </label>
+              <label className="block text-sm font-semibold text-foreground mb-2">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-4 py-3 rounded-lg border transition-colors"
-                style={{
-                  backgroundColor: "#1a1f3a",
-                  borderColor: "#2a3050",
-                  color: "#ffffff",
-                }}
+                className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold mb-2" style={{ color: "#7a8dc8" }}>
-                Password
-              </label>
+              <label className="block text-sm font-semibold text-foreground mb-2">Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-lg border transition-colors"
-                style={{
-                  backgroundColor: "#1a1f3a",
-                  borderColor: "#2a3050",
-                  color: "#ffffff",
-                }}
+                className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold mb-2" style={{ color: "#7a8dc8" }}>
-                Confirm Password
-              </label>
+              <label className="block text-sm font-semibold text-foreground mb-2">Confirm Password</label>
               <input
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-lg border transition-colors"
-                style={{
-                  backgroundColor: "#1a1f3a",
-                  borderColor: "#2a3050",
-                  color: "#ffffff",
-                }}
+                className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground"
                 required
               />
             </div>
@@ -156,12 +125,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-lg font-semibold transition-all mt-6"
-              style={{
-                backgroundColor: "#14c7a3",
-                color: "#0a0e27",
-                opacity: loading ? 0.7 : 1,
-              }}
+              className="w-full py-3 rounded-lg font-semibold bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 mt-6"
             >
               {loading ? "Creating..." : "Create Account"}
             </button>
@@ -169,9 +133,9 @@ export default function RegisterPage() {
 
           {/* Footer */}
           <div className="mt-6 text-center">
-            <p style={{ color: "#7a8dc8" }}>
+            <p className="text-muted-foreground">
               Already have an account?{" "}
-              <Link href="/login" className="font-semibold" style={{ color: "#14c7a3" }}>
+              <Link href="/login" className="font-semibold text-primary hover:underline">
                 Sign in
               </Link>
             </p>
